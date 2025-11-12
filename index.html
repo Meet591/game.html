@@ -3,176 +3,365 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Tic-Tac-Toe</title>
+    <title>Snake & Ladder</title>
     <style>
-        /* style.css combined here */
         body {
-            font-family: Arial, sans-serif;
+            font-family: 'Arial', sans-serif;
             display: flex;
             flex-direction: column;
             align-items: center;
             justify-content: center;
             min-height: 100vh;
             margin: 0;
-            background-color: #282c34;
-            color: #61dafb;
+            background-color: #2c3e50;
+            color: #ecf0f1;
+            overflow: auto; /* Allow scrolling if board is too big */
         }
 
         h1 {
-            color: #ffffff;
+            color: #ecf0f1;
             margin-bottom: 20px;
         }
 
-        .grid-container {
+        #gameContainer {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 20px;
+            padding: 20px;
+            background-color: #34495e;
+            border-radius: 10px;
+            box-shadow: 0 0 15px rgba(0, 0, 0, 0.5);
+        }
+
+        #gameBoard {
             display: grid;
-            grid-template-columns: repeat(3, 100px);
-            grid-template-rows: repeat(3, 100px);
-            gap: 5px;
-            background-color: #444;
-            border: 5px solid #61dafb;
-            border-radius: 8px;
-            margin-bottom: 20px;
+            grid-template-columns: repeat(10, 50px); /* 10x10 board */
+            grid-template-rows: repeat(10, 50px);
+            border: 2px solid #ecf0f1;
+            background-color: #7f8c8d; /* Base color for cells */
+            position: relative;
         }
 
         .cell {
-            width: 100px;
-            height: 100px;
-            background-color: #3a3f4a;
+            width: 50px;
+            height: 50px;
             display: flex;
             align-items: center;
             justify-content: center;
-            font-size: 3em;
+            font-size: 0.8em;
+            border: 1px solid rgba(0, 0, 0, 0.2);
+            box-sizing: border-box; /* Include padding/border in cell dimensions */
+            background-color: #ecf0f1; /* Light cells */
+            color: #2c3e50;
+        }
+
+        /* Alternate cell colors for checkerboard effect */
+        .cell:nth-child(even) { background-color: #bdc3c7; }
+        /* Reverse direction for rows 2, 4, 6, 8, 10 */
+        .row-even .cell:nth-child(even) { background-color: #ecf0f1; }
+        .row-even .cell:nth-child(odd) { background-color: #bdc3c7; }
+
+
+        .player {
+            position: absolute;
+            width: 30px;
+            height: 30px;
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
             font-weight: bold;
-            color: #ffffff;
-            cursor: pointer;
-            border: 1px solid #555;
-            transition: background-color 0.2s ease-in-out;
+            color: white;
+            transition: transform 0.5s ease-in-out;
+            border: 2px solid rgba(0, 0, 0, 0.3);
+            z-index: 10;
         }
 
-        .cell:hover {
-            background-color: #555;
+        #player1 { background-color: #e74c3c; } /* Red */
+        #player2 { background-color: #3498db; } /* Blue */
+
+        #diceContainer {
+            display: flex;
+            align-items: center;
+            gap: 15px;
+            margin-top: 15px;
         }
 
-        #gameStatus {
-            margin-top: 10px;
-            font-size: 1.5em;
-            color: #ffffff;
+        #dice {
+            width: 60px;
+            height: 60px;
+            background-color: #f1c40f; /* Yellow */
+            border-radius: 8px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 2em;
+            font-weight: bold;
+            color: #2c3e50;
+            box-shadow: 0 4px 6px rgba(0, 0, 0, 0.3);
         }
 
-        #restartButton {
-            margin-top: 20px;
+        #rollDiceBtn {
             padding: 10px 20px;
             font-size: 1.2em;
             cursor: pointer;
-            background-color: #61dafb;
-            color: #282c34;
+            background-color: #27ae60; /* Green */
+            color: white;
             border: none;
             border-radius: 5px;
             transition: background-color 0.2s ease-in-out;
         }
 
-        #restartButton:hover {
-            background-color: #4fa3d4;
+        #rollDiceBtn:hover {
+            background-color: #219d55;
         }
+
+        #message {
+            margin-top: 15px;
+            font-size: 1.3em;
+            color: #ecf0f1;
+            text-align: center;
+        }
+
+        #restartGameBtn {
+            margin-top: 20px;
+            padding: 10px 20px;
+            font-size: 1.1em;
+            cursor: pointer;
+            background-color: #e67e22; /* Orange */
+            color: white;
+            border: none;
+            border-radius: 5px;
+            transition: background-color 0.2s ease-in-out;
+        }
+        #restartGameBtn:hover {
+            background-color: #d1701e;
+        }
+
+        /* Basic styling for snakes and ladders - more advanced could use SVG */
+        .ladder, .snake {
+            position: absolute;
+            background-color: rgba(0, 0, 0, 0.1); /* transparent overlay */
+            z-index: 5;
+            pointer-events: none; /* Make them not block clicks */
+        }
+        .ladder { border: 2px dashed #2ecc71; } /* Green dashed */
+        .snake { border: 2px dashed #e74c3c; } /* Red dashed */
     </style>
 </head>
 <body>
-    <h1>Tic-Tac-Toe</h1>
-    <div id="gameBoard" class="grid-container">
-        <div class="cell" data-cell-index="0"></div>
-        <div class="cell" data-cell-index="1"></div>
-        <div class="cell" data-cell-index="2"></div>
-        <div class="cell" data-cell-index="3"></div>
-        <div class="cell" data-cell-index="4"></div>
-        <div class="cell" data-cell-index="5"></div>
-        <div class="cell" data-cell-index="6"></div>
-        <div class="cell" data-cell-index="7"></div>
-        <div class="cell" data-cell-index="8"></div>
+    <h1>Snake & Ladder Game</h1>
+
+    <div id="gameContainer">
+        <div id="gameBoard">
+            </div>
+
+        <div id="diceContainer">
+            <div id="dice">1</div>
+            <button id="rollDiceBtn">Roll Dice</button>
+        </div>
+
+        <div id="message">Player 1's Turn (Red)</div>
+        <button id="restartGameBtn" style="display: none;">Restart Game</button>
     </div>
-    <div id="gameStatus">Player X's Turn</div>
-    <button id="restartButton">Restart Game</button>
 
     <script>
-        // script.js combined here
         document.addEventListener('DOMContentLoaded', () => {
-            const cells = document.querySelectorAll('.cell');
-            const gameStatus = document.getElementById('gameStatus');
-            const restartButton = document.getElementById('restartButton');
+            const gameBoard = document.getElementById('gameBoard');
+            const dice = document.getElementById('dice');
+            const rollDiceBtn = document.getElementById('rollDiceBtn');
+            const message = document.getElementById('message');
+            const restartGameBtn = document.getElementById('restartGameBtn');
 
-            let currentPlayer = 'X';
-            let board = ['', '', '', '', '', '', '', '', ''];
+            const boardSize = 100; // 1 to 100
+            const boardWidth = 10; // 10x10 grid
+            const cellSize = 50; // px
+
+            let playerPositions = [0, 0]; // Player 1, Player 2
+            let currentPlayer = 0; // 0 for Player 1, 1 for Player 2
             let gameActive = true;
 
-            const winningConditions = [
-                [0, 1, 2], [3, 4, 5], [6, 7, 8], // Rows
-                [0, 3, 6], [1, 4, 7], [2, 5, 8], // Columns
-                [0, 4, 8], [2, 4, 6]             // Diagonals
-            ];
+            // Define snakes and ladders: { start: end }
+            const snakes = { 16: 6, 47: 26, 49: 11, 56: 53, 62: 19, 64: 60, 87: 24, 93: 73, 95: 75, 98: 78 };
+            const ladders = { 1: 38, 4: 14, 9: 31, 21: 42, 28: 84, 36: 44, 51: 67, 71: 91, 80: 100 };
 
-            function handleCellClick(clickedCellEvent) {
-                const clickedCell = clickedCellEvent.target;
-                const clickedCellIndex = parseInt(clickedCell.dataset.cellIndex);
+            let cells = []; // To store references to cell DOM elements
 
-                if (board[clickedCellIndex] !== '' || !gameActive) {
-                    return;
+            function createBoard() {
+                gameBoard.innerHTML = ''; // Clear existing board
+                cells = []; // Clear cell references
+
+                for (let i = boardSize; i >= 1; i--) {
+                    const cell = document.createElement('div');
+                    cell.classList.add('cell');
+                    cell.dataset.number = i;
+                    cell.innerHTML = i; // Display cell number
+
+                    // Determine row for alternating cell colors and snake/ladder placement
+                    const row = Math.ceil((boardSize - i + 1) / boardWidth);
+                    if (row % 2 === 0) { // Even rows (from top to bottom visually)
+                         cell.classList.add('row-even');
+                    }
+
+                    cells.push(cell); // Store in order 1 to 100 for easy access
                 }
 
-                board[clickedCellIndex] = currentPlayer;
-                clickedCell.innerHTML = currentPlayer;
+                // Correctly order cells for display (1-10, 20-11, 21-30, etc.)
+                const orderedCells = [];
+                for (let r = 0; r < boardWidth; r++) {
+                    const rowCells = cells.slice(r * boardWidth, (r + 1) * boardWidth);
+                    if (r % 2 === 0) { // Rows 0, 2, 4, ... (1-10, 21-30, etc. in original order)
+                        orderedCells.push(...rowCells.reverse()); // Reverse visual order for even rows (10, 9...1)
+                    } else { // Rows 1, 3, 5, ... (11-20, 31-40, etc. in original order)
+                        orderedCells.push(...rowCells);
+                    }
+                }
+                // Need to re-reverse all rows to get 1 at bottom left and 100 at top left
+                // A simpler approach is to calculate grid position for each `i`
+                // Let's re-do the board generation to match visual path 1 -> 10, 20 <- 11, etc.
 
-                checkResult();
+                for (let i = 0; i < boardSize; i++) {
+                    const number = i + 1;
+                    const cell = document.createElement('div');
+                    cell.classList.add('cell');
+                    cell.dataset.number = number;
+                    cell.innerHTML = number;
+
+                    const row = Math.floor((number - 1) / boardWidth);
+                    const col = (row % 2 === 0) ? (number - 1) % boardWidth : boardWidth - 1 - ((number - 1) % boardWidth);
+
+                    // To match 1 at bottom-left, 100 at top-left
+                    // Adjust row index for visual display: bottom row is row 9, top is row 0
+                    const displayRow = boardWidth - 1 - row;
+
+                    cell.style.gridRow = displayRow + 1;
+                    cell.style.gridColumn = col + 1;
+
+                    // Store cells by their number for easy lookup
+                    cells[number] = cell;
+
+                    gameBoard.appendChild(cell);
+                }
+
+                // Create players
+                const player1 = document.createElement('div');
+                player1.id = 'player1';
+                player1.classList.add('player');
+                player1.innerHTML = 'P1';
+                gameBoard.appendChild(player1);
+
+                const player2 = document.createElement('div';)
+                player2.id = 'player2';
+                player2.classList.add('player');
+                player2.innerHTML = 'P2';
+                gameBoard.appendChild(player2);
+
+                updatePlayerPosition(0, 0); // Place players at start (before cell 1)
+                updatePlayerPosition(1, 0);
             }
 
-            function checkResult() {
-                let roundWon = false;
-                for (let i = 0; i < winningConditions.length; i++) {
-                    const winCondition = winningConditions[i];
-                    let a = board[winCondition[0]];
-                    let b = board[winCondition[1]];
-                    let c = board[winCondition[2]];
-
-                    if (a === '' || b === '' || c === '') {
-                        continue;
-                    }
-                    if (a === b && b === c) {
-                        roundWon = true;
-                        break;
-                    }
+            // Maps board position (1-100) to actual pixel position on the board
+            function getPixelPosition(boardPosition) {
+                if (boardPosition === 0) { // Starting position before cell 1
+                    // Place it slightly before the first cell, e.g., bottom left corner
+                    return { left: -cellSize / 2, top: gameBoard.offsetHeight - cellSize / 2 };
                 }
 
-                if (roundWon) {
-                    gameStatus.innerHTML = `Player ${currentPlayer} Has Won!`;
-                    gameActive = false;
-                    return;
-                }
+                const number = boardPosition;
+                const row = Math.floor((number - 1) / boardWidth);
+                const col = (row % 2 === 0) ? (number - 1) % boardWidth : boardWidth - 1 - ((number - 1) % boardWidth);
 
-                let roundDraw = !board.includes('');
-                if (roundDraw) {
-                    gameStatus.innerHTML = 'Game Ended in a Draw!';
-                    gameActive = false;
-                    return;
-                }
+                const displayRow = boardWidth - 1 - row; // Visual row from top (0-9)
 
-                changePlayer();
+                const left = col * cellSize + (cellSize / 2) - 15; // -15 to center 30px player
+                const top = displayRow * cellSize + (cellSize / 2) - 15;
+
+                return { left, top };
             }
 
-            function changePlayer() {
-                currentPlayer = currentPlayer === 'X' ? 'O' : 'X';
-                gameStatus.innerHTML = `Player ${currentPlayer}'s Turn`;
+
+            function updatePlayerPosition(playerIndex, newPosition) {
+                playerPositions[playerIndex] = newPosition;
+                const playerElement = document.getElementById(`player${playerIndex + 1}`);
+                const { left, top } = getPixelPosition(newPosition);
+                playerElement.style.transform = `translate(${left}px, ${top}px)`;
+            }
+
+            function rollDice() {
+                if (!gameActive) return;
+
+                rollDiceBtn.disabled = true; // Disable button during roll
+                let roll = 0;
+                let rollCount = 0;
+                const maxRolls = 10;
+                const interval = setInterval(() => {
+                    roll = Math.floor(Math.random() * 6) + 1;
+                    dice.textContent = roll;
+                    rollCount++;
+                    if (rollCount >= maxRolls) {
+                        clearInterval(interval);
+                        setTimeout(() => movePlayer(roll), 500); // Small delay after final roll
+                    }
+                }, 100);
+            }
+
+            function movePlayer(steps) {
+                let newPosition = playerPositions[currentPlayer] + steps;
+
+                if (newPosition > boardSize) {
+                    newPosition = playerPositions[currentPlayer]; // Stay if over 100
+                }
+
+                updatePlayerPosition(currentPlayer, newPosition);
+
+                // Check for snakes or ladders after movement
+                setTimeout(() => {
+                    if (ladders[newPosition]) {
+                        message.textContent = `Player ${currentPlayer + 1} found a ladder! Go to ${ladders[newPosition]}!`;
+                        updatePlayerPosition(currentPlayer, ladders[newPosition]);
+                    } else if (snakes[newPosition]) {
+                        message.textContent = `Player ${currentPlayer + 1} hit a snake! Go to ${snakes[newPosition]}!`;
+                        updatePlayerPosition(currentPlayer, snakes[newPosition]);
+                    }
+
+                    // Check for win after all moves
+                    setTimeout(checkWin, 500);
+                }, 700); // Delay for visual move
+            }
+
+            function checkWin() {
+                if (playerPositions[currentPlayer] === boardSize) {
+                    message.textContent = `Player ${currentPlayer + 1} Wins!`;
+                    gameActive = false;
+                    rollDiceBtn.style.display = 'none';
+                    restartGameBtn.style.display = 'block';
+                } else {
+                    switchPlayer();
+                }
+                rollDiceBtn.disabled = false; // Enable button for next turn
+            }
+
+            function switchPlayer() {
+                currentPlayer = 1 - currentPlayer; // Toggles between 0 and 1
+                message.textContent = `Player ${currentPlayer + 1}'s Turn (${currentPlayer === 0 ? 'Red' : 'Blue'})`;
             }
 
             function restartGame() {
-                currentPlayer = 'X';
-                board = ['', '', '', '', '', '', '', '', ''];
+                playerPositions = [0, 0];
+                currentPlayer = 0;
                 gameActive = true;
-                gameStatus.innerHTML = `Player ${currentPlayer}'s Turn`;
-                cells.forEach(cell => {
-                    cell.innerHTML = '';
-                });
+                message.textContent = "Player 1's Turn (Red)";
+                rollDiceBtn.style.display = 'block';
+                restartGameBtn.style.display = 'none';
+                updatePlayerPosition(0, 0);
+                updatePlayerPosition(1, 0);
             }
 
-            cells.forEach(cell => cell.addEventListener('click', handleCellClick));
-            restartButton.addEventListener('click', restartGame);
+            rollDiceBtn.addEventListener('click', rollDice);
+            restartGameBtn.addEventListener('click', restartGame);
+
+            createBoard(); // Initialize the board
         });
     </script>
 </body>
